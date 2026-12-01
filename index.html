@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hex to CMYK print check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FBFAF7; --surface:#FFFFFF; --ink:#16181D; --muted:#5E6470; --line:#E3E1DA;
+  --c:#00AEEF; --m:#EC008C; --y:#FFF200; --k:#231F20;
+  --good:#1F7A4D; --warn:#A36200; --bad:#B42318;
+  --focus:#EC008C;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#17181B; --surface:#202227; --ink:#EEEDE8; --muted:#A3A7B0; --line:#33363D;
+    --k:#5a5657; --good:#5CC98F; --warn:#F0B04A; --bad:#FF7A6E; --focus:#FF5BB5;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#17181B; --surface:#202227; --ink:#EEEDE8; --muted:#A3A7B0; --line:#33363D;
+  --k:#5a5657; --good:#5CC98F; --warn:#F0B04A; --bad:#FF7A6E; --focus:#FF5BB5;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Schibsted Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,40px) 64px}
+.plates{display:flex;height:10px;border-radius:2px;overflow:hidden;margin-bottom:28px;max-width:220px}
+.plates span{flex:1}
+h1{font-size:clamp(2rem,5vw,3.25rem);line-height:1.02;font-weight:800;letter-spacing:-.025em;margin:0 0 12px;max-width:16ch}
+.lede{color:var(--muted);max-width:60ch;margin:0 0 32px}
+.controls{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-bottom:36px}
+@media (max-width:640px){.controls{grid-template-columns:1fr}}
+label{display:block;font-weight:500;font-size:.9rem;margin-bottom:6px}
+textarea,input[type=number]{width:100%;font:inherit;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+textarea{min-height:76px;resize:vertical;font-variant-numeric:tabular-nums}
+input[type=number]{width:110px}
+.hint{font-size:.82rem;color:var(--muted);margin-top:6px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:.82rem;color:var(--muted);
+  padding:0 0 10px;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:12px;
+  padding:20px 0;border-bottom:1px solid var(--line)}
+@media (max-width:720px){.legend{display:none}.row{grid-template-columns:1fr}}
+.cell{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.sw{width:76px;height:76px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}
+.screen .sw{width:96px;height:96px}
+.meta{min-width:0}
+.hex{font-weight:700;font-size:1.05rem;letter-spacing:.01em}
+.small{font-size:.82rem;color:var(--muted)}
+.mob{display:none;font-size:.78rem;color:var(--muted);margin-bottom:2px}
+@media (max-width:720px){.mob{display:block}}
+.cmyk{font-variant-numeric:tabular-nums;font-weight:500;margin:2px 0 6px}
+.bars{display:flex;gap:3px;align-items:flex-end;height:28px;margin:4px 0 8px}
+.bars i{width:9px;background:var(--line);border-radius:1px;position:relative;height:100%}
+.bars i b{position:absolute;bottom:0;left:0;right:0;border-radius:1px}
+button{font:inherit;font-size:.82rem;font-weight:500;color:var(--ink);background:transparent;
+  border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+.verdict{font-size:.85rem;font-weight:500;margin-top:6px}
+.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.pantone{font-size:.82rem;color:var(--muted);margin-top:4px;max-width:30ch}
+a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:2px}
+a:hover{text-decoration-color:var(--m)}
+a.de{color:var(--muted);text-decoration-style:dotted}
+.empty{padding:28px 0;color:var(--muted)}
+.notes{margin-top:44px;max-width:66ch;color:var(--muted);font-size:.92rem}
+.notes h2{color:var(--ink);font-size:1.05rem;margin:0 0 8px}
+.notes p{margin:0 0 12px}
+.notes h2+p{margin-top:0}
+.notes section{margin-bottom:32px}
+.notes strong{color:var(--ink);font-weight:700}
+.notes ol{margin:0 0 12px;padding-left:1.4em}
+.notes li{margin-bottom:16px;padding-left:4px}
+.notes li::marker{color:var(--ink);font-weight:700}
+.key{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px}
+.key dt{font-weight:700}
+.remember{border-left:3px solid var(--m);padding:4px 0 4px 14px;color:var(--ink);font-weight:500}
+@media (prefers-reduced-motion:no-preference){.sw{transition:background-color .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="plates" aria-hidden="true"><span style="background:var(--c)"></span><span style="background:var(--m)"></span><span style="background:var(--y)"></span><span style="background:var(--k)"></span></div>
+  <h1>See how your hex will print</h1>
+  <p class="lede">Paste screen colours to get two CMYK builds: the straight formula (what you’re getting now) and the closest build CMYK can actually print. The swatches preview roughly how each will look on uncoated-to-coated stock.</p>
+
+  <div class="controls">
+    <div>
+      <label for="hexes">Hex codes</label>
+      <textarea id="hexes" spellcheck="false">#0F1F8C #2D5BFF #A4FDFF
+#5D2200 #FFD553 #FFFDB7
+#3A1563 #7659FF
+#287028 #FF8520 #CFF933</textarea>
+      <div class="hint">One or many, separated however you like.</div>
+    </div>
+    <div>
+      <label for="tac">Ink limit (%)</label>
+      <input id="tac" type="number" min="200" max="400" step="10" value="300">
+      <div class="hint">Ask your printer.</div>
+    </div>
+  </div>
+
+  <div class="legend" aria-hidden="true"><div>On screen</div><div>Formula CMYK prints like</div><div>Best CMYK build prints like</div></div>
+  <div id="out"></div>
+
+  <div class="notes">
+    <section>
+    <h2>Why colours go flat</h2>
+    <p>Screens make colour with light. Print makes it with ink on paper, and ink can’t reach as many colours. Very bright colours, like electric blues, purples, neons and some teals and oranges, sit outside that range, so they’ll always print a bit duller.</p>
+    <p>The standard conversion makes it worse. It uses too little ink and adds black, which muddies colours that could have printed fine.</p>
+    </section>
+
+    <section>
+    <h2>Reading the results</h2>
+    <p>Each colour gets three swatches: how it looks on screen, how the standard conversion will roughly print, and the best build. The best build is the CMYK mix that gets closest to your colour within the ink limit, so those are the numbers to use.</p>
+    <dl class="key">
+      <dt class="good">Green</dt><dd style="margin:0">Prints close to screen. You’re good.</dd>
+      <dt class="warn">Amber</dt><dd style="margin:0">Noticeable shift. Check it on a proof.</dd>
+      <dt class="bad">Red</dt><dd style="margin:0">Outside what CMYK can print. It will look duller whatever you do. <a href="https://www.pantone.com/pantone-connect" target="_blank" rel="noopener">Use Pantone Connect</a> to find the closest Pantone, then check it in a physical swatch book.</dd>
+    </dl>
+    <p id="delta-e"><strong>What ΔE means:</strong> a score for how different the print will look from your screen colour. The lower, the closer. Under 2 looks identical, 2 to 5 is a small difference you’d notice side by side, 5 to 10 is clearly different but the same colour family, and over 10 reads as a different colour.</p>
+    </section>
+
+    <section>
+    <h2>Before anything goes to print: the three P’s</h2>
+    <ol>
+      <li><strong>Profile: get the printer’s recipe.</strong> Every press, paper and ink prints CMYK a little differently. A colour profile describes your printer’s setup so Illustrator converts colours for it. Ask the printer which one to use, then set it in Edit › Color Settings. Common ones are GRACoL for coated paper and SWOP for publications.</li>
+      <li><strong>Proof: preview the recipe.</strong> View › Proof Colors shows how your artwork will print with that profile. Toggle it on and off: anything that drops dull is a problem colour. For a more realistic preview, go to View › Proof Setup › Customize and tick Simulate Paper Color.</li>
+      <li><strong>Pantone: save what goes flat.</strong> A Pantone is a premixed ink printed on its own, so it can hit colours CMYK can’t. If a key colour goes flat in the proof, pick a Pantone from a physical swatch book, not the screen (C is for coated paper, U for uncoated). Each one adds cost, so save them for brand and hero colours.</li>
+    </ol>
+    <p class="remember">Get their recipe, preview it, save what goes flat.</p>
+    </section>
+
+    <p>This tool uses a simplified ink model, so treat it as an early warning, not final numbers. Always check a printed proof before signing off.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const INK = { c:[0,174,239], m:[236,0,140], y:[255,242,0], k:[35,31,32] };
+  const toLin = v => { v/=255; return v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); };
+  const toSrgb = v => { v = v<=0.0031308 ? 12.92*v : 1.055*Math.pow(v,1/2.4)-0.055; return Math.round(Math.max(0,Math.min(1,v))*255); };
+  const ABS = {}; for (const n in INK) ABS[n] = INK[n].map(v => 1 - toLin(v));
+
+  function printLin(c,m,y,k){ // 0..1 coverages -> linear rgb
+    const o=[0,0,0];
+    for(let i=0;i<3;i++) o[i]=(1-c*ABS.c[i])*(1-m*ABS.m[i])*(1-y*ABS.y[i])*(1-k*ABS.k[i]);
+    return o;
+  }
+  function linToLab(l){
+    const X=(0.4124*l[0]+0.3576*l[1]+0.1805*l[2])/0.95047;
+    const Y=(0.2126*l[0]+0.7152*l[1]+0.0722*l[2]);
+    const Z=(0.0193*l[0]+0.1192*l[1]+0.9505*l[2])/1.08883;
+    const f=t=> t>0.008856 ? Math.cbrt(t) : 7.787*t+16/116;
+    const fx=f(X),fy=f(Y),fz=f(Z);
+    return [116*fy-16, 500*(fx-fy), 200*(fy-fz)];
+  }
+  const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const hexToRgb=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return [0,2,4].map(i=>parseInt(h.substr(i,2),16));};
+  const rgbHex=r=>'#'+r.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+
+  function formula(rgb){
+    const [r,g,b]=rgb.map(v=>v/255);
+    const k=1-Math.max(r,g,b);
+    if(k>=1) return [0,0,0,100];
+    return [(1-r-k)/(1-k),(1-g-k)/(1-k),(1-b-k)/(1-k),k].map(v=>Math.round(v*100));
+  }
+  function best(target,tac){
+    let bestV=null,bestS=Infinity;
+    const score=(c,m,y,k)=>dE(linToLab(printLin(c/100,m/100,y/100,k/100)),target)+0.002*(c+m+y+k);
+    for(let c=0;c<=100;c+=5)for(let m=0;m<=100;m+=5)for(let y=0;y<=100;y+=5)for(let k=0;k<=100;k+=10){
+      if(c+m+y+k>tac)continue;
+      const s=score(c,m,y,k); if(s<bestS){bestS=s;bestV=[c,m,y,k];}
+    }
+    const [bc,bm,by,bk]=bestV;
+    for(let c=Math.max(0,bc-4);c<=Math.min(100,bc+4);c++)
+    for(let m=Math.max(0,bm-4);m<=Math.min(100,bm+4);m++)
+    for(let y=Math.max(0,by-4);y<=Math.min(100,by+4);y++)
+    for(let k=Math.max(0,bk-6);k<=Math.min(100,bk+6);k++){
+      if(c+m+y+k>tac)continue;
+      const s=score(c,m,y,k); if(s<bestS){bestS=s;bestV=[c,m,y,k];}
+    }
+    return bestV;
+  }
+  function preview(cmyk){ return printLin(...cmyk.map(v=>v/100)); }
+  function verdict(d){
+    if(d<3) return ['good','Prints close to screen'];
+    if(d<8) return ['warn','Noticeable shift'];
+    return ['bad','Outside print range'];
+  }
+  const cmykText=v=>`C${v[0]} M${v[1]} Y${v[2]} K${v[3]}`;
+  function bars(v){
+    const cols=['var(--c)','var(--m)','var(--y)','var(--k)'];
+    return '<div class="bars" aria-hidden="true">'+v.map((p,i)=>`<i><b style="height:${p}%;background:${cols[i]}"></b></i>`).join('')+'</div>';
+  }
+  const PANTONE_URL='https://www.pantone.com/pantone-connect';
+  function inkCell(label,v,lin,target,showVerdict,srcHex){
+    const hex=rgbHex(lin.map(toSrgb));
+    const d=dE(linToLab(lin),target);
+    const [cls,txt]=verdict(d);
+    return `<div class="cell"><div class="sw" style="background:${hex}" role="img" aria-label="Print preview ${hex}"></div>
+      <div class="meta"><div class="mob">${label}</div><div class="cmyk">${cmykText(v)}</div>${bars(v)}
+      <button data-copy="${cmykText(v)}">Copy</button>
+      <div class="verdict ${cls}">${showVerdict?txt:''} <a class="small de" href="#delta-e" title="How different the print will look from screen. Under 3 is close; over 8 looks like a different colour.">ΔE ${d.toFixed(1)}</a></div>
+      ${showVerdict&&cls==='bad'?`<div class="pantone">CMYK can’t reach this one. <a href="${PANTONE_URL}" target="_blank" rel="noopener">Use Pantone Connect</a> to find the closest Pantone to ${srcHex}.</div>`:''}</div></div>`;
+  }
+  function render(){
+    const out=document.getElementById('out');
+    const tac=Math.max(100,Math.min(400,parseInt(document.getElementById('tac').value,10)||300));
+    const found=(document.getElementById('hexes').value.match(/#?\b([0-9a-f]{6}|[0-9a-f]{3})\b/gi)||[]);
+    if(!found.length){out.innerHTML='<div class="empty">Paste a hex code above, like #FF5A1F, to see its CMYK builds.</div>';return;}
+    out.innerHTML=found.slice(0,24).map(h=>{
+      const rgb=hexToRgb(h), hex=rgbHex(rgb);
+      const target=linToLab(rgb.map(toLin));
+      const f=formula(rgb), b=best(target,tac);
+      return `<div class="row">
+        <div class="cell screen"><div class="sw" style="background:${hex}" role="img" aria-label="Screen colour ${hex}"></div>
+          <div class="meta"><div class="mob">On screen</div><div class="hex">${hex}</div><div class="small">R${rgb[0]} G${rgb[1]} B${rgb[2]}</div></div></div>
+        ${inkCell('Formula CMYK prints like',f,preview(f),target,false)}
+        ${inkCell('Best CMYK build prints like',b,preview(b),target,true,hex)}
+      </div>`;
+    }).join('');
+  }
+  document.addEventListener('click',async e=>{
+    const t=e.target.closest('[data-copy]'); if(!t)return;
+    try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent='Copied';}
+    catch(err){t.textContent=t.dataset.copy;}
+    setTimeout(()=>{t.textContent='Copy';},1400);
+  });
+  let timer;
+  ['hexes','tac'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,250);}));
+  render();
+})();
+</script>
+</body>
+</html>
